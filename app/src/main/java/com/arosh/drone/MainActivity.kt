@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
     DisposableEffect(player, lifecycle) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) { status = when (state) { Player.STATE_BUFFERING -> "Connecting / buffering…"; Player.STATE_READY -> "Live stream ready"; Player.STATE_ENDED -> "Stream ended"; else -> "Idle" }; playing = state == Player.STATE_READY }
-            override fun onVideoSizeChanged(videoSize: VideoSize) { rotation = videoSize.unappliedRotationDegrees; this@AroshApp.videoSize = IntSize(videoSize.width, videoSize.height); Log.i("AroshVision", "Valid video dimensions: ${videoSize.width}x${videoSize.height}, rotation=${videoSize.unappliedRotationDegrees}") }
+            override fun onVideoSizeChanged(size: VideoSize) { rotation = size.unappliedRotationDegrees; videoSize = IntSize(size.width, size.height); Log.i("AroshVision", "Valid video dimensions: ${size.width}x${size.height}, rotation=${size.unappliedRotationDegrees}") }
             override fun onPlayerError(error: PlaybackException) { playing = false; status = "Playback error: ${error.errorCodeName}"; if (retries < 3) { retries++; player.stop(); player.prepare(); player.playWhenReady = true } }
         }
         player.addListener(listener)
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Info("VIDEO", if (playing) "Playing" else "Not playing"); Info("SIGNAL", "Unavailable"); Info("BATTERY", "Unavailable") }
             Card(Modifier.fillMaxWidth().weight(1f), colors = CardDefaults.cardColors(containerColor = Color.Black), shape = RoundedCornerShape(18.dp)) {
                 Box(Modifier.fillMaxSize()) {
-                    AndroidView(factory = { ctx -> (android.view.LayoutInflater.from(ctx).inflate(com.arosh.drone.R.layout.view_drone_player, null, false) as PlayerView).apply { player = player; Log.i("AroshVision", "PlayerView initialized from texture_view layout"); val surface = videoSurfaceView; texture = surface as? TextureView; Log.i("AroshVision", "TextureView successfully detected=${texture != null}"); layoutParams = ViewGroup.LayoutParams(-1, -1) } }, modifier = Modifier.fillMaxSize(), update = { v -> v.player = player; v.post { texture = v.videoSurfaceView as? TextureView } })
+                    AndroidView(factory = { ctx -> (android.view.LayoutInflater.from(ctx).inflate(com.arosh.drone.R.layout.view_drone_player, null, false) as PlayerView).apply { this.player = player; Log.i("AroshVision", "PlayerView initialized from texture_view layout"); val surface = videoSurfaceView; texture = surface as? TextureView; Log.i("AroshVision", "TextureView successfully detected=${texture != null}"); layoutParams = ViewGroup.LayoutParams(-1, -1) } }, modifier = Modifier.fillMaxSize(), update = { v -> v.player = player; v.post { texture = v.videoSurfaceView as? TextureView } })
                     Canvas(Modifier.fillMaxSize()) {
                         if (frameSize.width <= 0 || frameSize.height <= 0 || videoSize.width <= 0 || videoSize.height <= 0) return@Canvas
                         val rotated = rotation == 90 || rotation == 270
@@ -110,4 +110,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-@Composable private fun Info(title: String, value: String) { Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Panel)) { Column(Modifier.padding(10.dp)) { Text(title, color = Cyan, fontSize = 10.sp); Text(value, fontSize = 11.sp) } } }
+@Composable private fun RowScope.Info(title: String, value: String) { Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Panel)) { Column(Modifier.padding(10.dp)) { Text(title, color = Cyan, fontSize = 10.sp); Text(value, fontSize = 11.sp) } } }
